@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopVerse — Admin Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="supabase-config.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #1a1a1a;
+      background: #f5f4f1;
+      padding: 32px 24px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 32px; flex-wrap: wrap; gap: 16px;
+    }
+    h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.3px; }
+    h1 span { color: #888; font-weight: 400; }
+    .nav-links { display: flex; gap: 16px; }
+    .nav-links a {
+      font-size: 13px; color: #666; text-decoration: none;
+      padding: 6px 12px; border-radius: 6px; transition: all 200ms;
+    }
+    .nav-links a:hover, .nav-links a.active { background: #1a1a1a; color: white; }
+
+    /* --- TOAST --- */
+    .toast {
+      position: fixed; top: 24px; right: 24px; z-index: 1000;
+      padding: 12px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+      opacity: 0; transform: translateY(-12px); transition: all 300ms ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: #166534; color: white; }
+    .toast.error { background: #991b1b; color: white; }
+
+    /* --- FORM --- */
+    .card {
+      background: white; border-radius: 12px; padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 24px;
+    }
+    .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 20px; }
+    .form-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+    label {
+      display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: #444;
+    }
+    input, select, textarea {
+      width: 100%; padding: 10px 14px; font-size: 14px; font-family: inherit;
+      border: 1px solid #ddd; border-radius: 8px; outline: none;
+      transition: border-color 200ms, box-shadow 200ms;
+      background: white;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #1a1a1a; box-shadow: 0 0 0 3px rgba(26,26,26,0.1);
+    }
+    textarea { min-height: 80px; resize: vertical; }
+    .btn {
+      padding: 10px 24px; font-size: 13px; font-weight: 600; font-family: inherit;
+      border: none; border-radius: 8px; cursor: pointer;
+      transition: all 200ms; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary { background: #1a1a1a; color: white; }
+    .btn-primary:hover { background: #333; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: #f0f0f0; color: #333; }
+    .btn-secondary:hover { background: #e5e5e5; }
+    .btn-danger { background: #fee2e2; color: #991b1b; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-sm { padding: 6px 14px; font-size: 12px; }
+    .form-actions { display: flex; gap: 12px; margin-top: 16px; }
+
+    /* --- TABLE --- */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead { background: #f9f9f7; }
+    th { text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #888; }
+    td { padding: 12px 16px; border-top: 1px solid #eee; vertical-align: middle; }
+    tr:hover td { background: #fafaf8; }
+    .product-img { width: 48px; height: 64px; object-fit: cover; border-radius: 4px; }
+    .tag {
+      display: inline-block; padding: 2px 8px; font-size: 11px; font-weight: 500;
+      border-radius: 4px; background: #f0f0f0; color: #555;
+    }
+    .tag.featured { background: #1a1a1a; color: white; }
+    .actions-cell { display: flex; gap: 8px; }
+    .empty-state { text-align: center; padding: 48px 24px; color: #999; }
+    .empty-state p { font-size: 14px; margin-top: 8px; }
+    .price-cell { font-weight: 500; }
+    .form-title { display: flex; align-items: center; justify-content: space-between; }
+    .checkbox-wrap { display: flex; align-items: center; gap: 8px; }
+    .checkbox-wrap input[type="checkbox"] { width: auto; }
+
+    @media (max-width: 768px) {
+      body { padding: 16px; }
+      .form-grid { grid-template-columns: 1fr; }
+      header { flex-direction: column; align-items: flex-start; }
+      .actions-cell { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>ShopVerse <span>Admin</span></h1>
+        <p style="font-size:13px;color:#888;margin-top:4px">Gestión de productos — Supabase CRUD + Realtime</p>
+      </div>
+      <div class="nav-links">
+        <a href="index.html">Landing</a>
+        <a href="shop.html">Tienda</a>
+        <a href="admin.html" class="active">Admin</a>
+      </div>
+    </header>
+
+    <!-- FORMULARIO -->
+    <div class="card">
+      <div class="form-title">
+        <h2 id="form-title">Nuevo Producto</h2>
+        <button class="btn btn-secondary btn-sm" id="btn-cancel" style="display:none" onclick="cancelEdit()">Cancelar</button>
+      </div>
+      <form id="product-form">
+        <div class="form-grid">
+          <div>
+            <label for="name">Nombre *</label>
+            <input id="name" type="text" required placeholder="Ej: Oversized Linen Blazer" />
+          </div>
+          <div>
+            <label for="price">Precio *</label>
+            <input id="price" type="number" step="0.01" min="0" required placeholder="189.00" />
+          </div>
+          <div>
+            <label for="category">Categoría</label>
+            <select id="category">
+              <option value="Women">Women</option>
+              <option value="Men">Men</option>
+              <option value="Accessories">Accessories</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+          <div>
+            <label for="image_url">URL de imagen</label>
+            <input id="image_url" type="url" placeholder="https://images.unsplash.com/..." />
+          </div>
+          <div class="full">
+            <label for="description">Descripción</label>
+            <textarea id="description" placeholder="Descripción del producto..."></textarea>
+          </div>
+          <div class="full checkbox-wrap">
+            <input id="featured" type="checkbox" />
+            <label for="featured" style="margin:0">Producto destacado</label>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="btn-submit">Guardar Producto</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- TABLA DE PRODUCTOS -->
+    <div class="card">
+      <h2>Productos <span id="product-count" style="font-weight:400;color:#888;font-size:14px"></span></h2>
+      <p style="font-size:13px;color:#888;margin-bottom:16px">
+        Los cambios se reflejan en tiempo real en todos los clientes conectados.
+        <span id="realtime-badge" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-left:8px" aria-label="Conectado"></span>
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Nombre</th>
+              <th>Precio</th>
+              <th>Categoría</th>
+              <th>Destacado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="products-tbody">
+            <!-- se renderiza con JS -->
+          </tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="empty-state" style="display:none">
+        <p>No hay productos todavía. Crea el primero arriba.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // --- TOAST ---
+    function showToast(msg, type) {
+      const t = document.getElementById('toast')
+      t.textContent = msg
+      t.className = 'toast ' + type + ' show'
+      setTimeout(() => t.classList.remove('show'), 3000)
+    }
+
+    // --- SUPABASE INIT ---
+    let supabase
+
+    ;(async function boot() {
+      try {
+        supabase = await initSupabase()
+        console.log('Supabase conectado')
+        loadProducts()
+        subscribeRealtime()
+      } catch (err) {
+        showToast('Error al conectar con Supabase: ' + err.message, 'error')
+      }
+    })()
+
+    // --- STATE ---
+    let editingId = null
+
+    // --- CRUD: READ ---
+    async function loadProducts() {
+      try {
+        const { data, error } = await supabase
+          .from('products')
+          .select('*')
+          .order('created_at', { ascending: false })
+
+        if (error) throw error
+
+        const tbody = document.getElementById('products-tbody')
+        const empty = document.getElementById('empty-state')
+        const count = document.getElementById('product-count')
+
+        count.textContent = '(' + (data ? data.length : 0) + ')'
+
+        if (!data || data.length === 0) {
+          tbody.innerHTML = ''
+          empty.style.display = 'block'
+          return
+        }
+        empty.style.display = 'none'
+
+        tbody.innerHTML = data.map(p => `
+          <tr>
+            <td>
+              ${p.image_url
+                ? '<img class="product-img" src="' + p.image_url + '" alt="" loading="lazy" />'
+                : '<div class="product-img" style="background:#eee;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:10px">Sin img</div>'}
+            </td>
+            <td><strong>${escapeHtml(p.name)}</strong></td>
+            <td class="price-cell">$${Number(p.price).toFixed(2)}</td>
+            <td><span class="tag">${escapeHtml(p.category)}</span></td>
+            <td>${p.featured ? '<span class="tag featured">Featured</span>' : '—'}</td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn btn-secondary btn-sm" onclick="editProduct('${p.id}')">Editar</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+        `).join('')
+      } catch (err) {
+        showToast('Error al cargar: ' + err.message, 'error')
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return ''
+      const div = document.createElement('div')
+      div.textContent = str
+      return div.innerHTML
+    }
+
+    // --- CRUD: CREATE / UPDATE ---
+    document.getElementById('product-form').addEventListener('submit', async function(e) {
+      e.preventDefault()
+      const btn = document.getElementById('btn-submit')
+      btn.disabled = true
+      btn.textContent = 'Guardando...'
+
+      const payload = {
+        name: document.getElementById('name').value.trim(),
+        price: parseFloat(document.getElementById('price').value),
+        category: document.getElementById('category').value,
+        image_url: document.getElementById('image_url').value.trim() || null,
+        description: document.getElementById('description').value.trim() || null,
+        featured: document.getElementById('featured').checked,
+      }
+
+      try {
+        if (editingId) {
+          const { error } = await supabase.from('products').update(payload).eq('id', editingId)
+          if (error) throw error
+          showToast('Producto actualizado', 'success')
+          cancelEdit()
+        } else {
+          const { error } = await supabase.from('products').insert(payload)
+          if (error) throw error
+          showToast('Producto creado', 'success')
+          this.reset()
+        }
+      } catch (err) {
+        showToast('Error: ' + err.message, 'error')
+      } finally {
+        btn.disabled = false
+        btn.textContent = editingId ? 'Actualizar Producto' : 'Guardar Producto'
+      }
+    })
+
+    // --- CRUD: DELETE ---
+    async function deleteProduct(id) {
+      if (!confirm('¿Eliminar este producto?')) return
+      try {
+        const { error } = await supabase.from('products').delete().eq('id', id)
+        if (error) throw error
+        showToast('Producto eliminado', 'success')
+      } catch (err) {
+        showToast('Error: ' + err.message, 'error')
+      }
+    }
+
+    // --- EDIT MODE ---
+    async function editProduct(id) {
+      const { data, error } = await supabase.from('products').select('*').eq('id', id).single()
+      if (error || !data) {
+        showToast('Error al obtener producto', 'error')
+        return
+      }
+      editingId = id
+      document.getElementById('name').value = data.name
+      document.getElementById('price').value = data.price
+      document.getElementById('category').value = data.category
+      document.getElementById('image_url').value = data.image_url || ''
+      document.getElementById('description').value = data.description || ''
+      document.getElementById('featured').checked = data.featured
+      document.getElementById('form-title').textContent = 'Editar Producto'
+      document.getElementById('btn-submit').textContent = 'Actualizar Producto'
+      document.getElementById('btn-cancel').style.display = 'inline-flex'
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+
+    function cancelEdit() {
+      editingId = null
+      document.getElementById('product-form').reset()
+      document.getElementById('form-title').textContent = 'Nuevo Producto'
+      document.getElementById('btn-submit').textContent = 'Guardar Producto'
+      document.getElementById('btn-cancel').style.display = 'none'
+    }
+
+    // --- REALTIME SUBSCRIPTION ---
+    function subscribeRealtime() {
+      const channel = supabase
+        .channel('products-changes')
+        .on('postgres_changes',
+          { event: '*', schema: 'public', table: 'products' },
+          function(payload) {
+            console.log('Realtime event:', payload.eventType, payload.new?.id)
+            loadProducts()
+          }
+        )
+        .subscribe(function(status) {
+          const badge = document.getElementById('realtime-badge')
+          if (status === 'SUBSCRIBED') {
+            badge.style.background = '#22c55e'
+            badge.title = 'Conectado'
+          } else {
+            badge.style.background = '#ef4444'
+            badge.title = 'Desconectado'
+          }
+        })
+    }
+  </script>
+</body>
+</html>

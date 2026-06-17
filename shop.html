@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ShopVerse — Browse our latest collection curated for the modern individual." />
+  <title>ShopVerse — Tienda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+  <script src="supabase-config.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --font-heading: 'Playfair Display', Georgia, serif;
+      --font-body: 'Inter', system-ui, sans-serif;
+      --bg: #F8F7F4;
+      --surface: #ffffff;
+      --text: #1a1a1a;
+      --text-secondary: #6b6b6b;
+      --border: #e5e3df;
+      --radius: 12px;
+    }
+    body {
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+    /* --- NAV --- */
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 24px; max-width: 1200px; margin: 0 auto;
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo { font-family: var(--font-heading); font-size: 20px; font-weight: 600; text-decoration: none; color: var(--text); }
+    .nav-links { display: flex; gap: 24px; list-style: none; }
+    .nav-links a { font-size: 13px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-secondary); text-decoration: none; transition: color 200ms; }
+    .nav-links a:hover, .nav-links a.active { color: var(--text); }
+
+    /* --- HERO --- */
+    .hero {
+      text-align: center; padding: 64px 24px 48px;
+      max-width: 600px; margin: 0 auto;
+    }
+    .hero h1 { font-family: var(--font-heading); font-size: clamp(28px, 4vw, 40px); font-weight: 500; margin-bottom: 12px; }
+    .hero p { color: var(--text-secondary); font-size: 16px; }
+    .realtime-indicator {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--text-secondary); margin-top: 16px;
+    }
+    .realtime-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+
+    /* --- FILTERS --- */
+    .filters {
+      display: flex; align-items: center; gap: 12px;
+      padding: 24px 0 32px; flex-wrap: wrap;
+    }
+    .filters select, .filters input {
+      padding: 8px 14px; font-size: 14px; font-family: inherit;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+      outline: none;
+    }
+    .filters select:focus, .filters input:focus {
+      border-color: var(--text); box-shadow: 0 0 0 3px rgba(26,26,26,0.08);
+    }
+    .filters .count { font-size: 14px; color: var(--text-secondary); margin-left: auto; }
+
+    /* --- GRID --- */
+    .products-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+      padding-bottom: 64px;
+    }
+    .product-card {
+      background: var(--surface); border-radius: var(--radius); overflow: hidden;
+      transition: transform 300ms ease, box-shadow 300ms ease;
+    }
+    .product-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,0.06); }
+    .product-image { aspect-ratio: 3/4; background: #f0ede8; overflow: hidden; }
+    .product-image img { width: 100%; height: 100%; object-fit: cover; transition: transform 500ms ease; }
+    .product-card:hover .product-image img { transform: scale(1.04); }
+    .product-info { padding: 14px 14px 18px; }
+    .product-name { font-weight: 500; font-size: 14px; margin-bottom: 2px; }
+    .product-price { font-size: 14px; color: var(--text-secondary); }
+    .product-tag {
+      display: inline-block; padding: 2px 8px; font-size: 10px; font-weight: 500;
+      text-transform: uppercase; letter-spacing: 0.5px; border-radius: 4px;
+      background: var(--text); color: white; margin-bottom: 6px;
+    }
+
+    /* --- SKELETON --- */
+    .skeleton { background: linear-gradient(90deg, #f0ede8 25%, #e8e5e0 50%, #f0ede8 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: var(--radius); }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    /* --- RESPONSIVE --- */
+    @media (max-width: 900px) { .products-grid { grid-template-columns: repeat(3,1fr); } }
+    @media (max-width: 640px) { .products-grid { grid-template-columns: repeat(2,1fr); gap: 12px; } .nav-links { display: none; } }
+    @media (max-width: 400px) { .products-grid { grid-template-columns: 1fr 1fr; gap: 8px; } }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <a href="index.html" class="nav-logo">ShopVerse</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="shop.html" class="active">Tienda</a></li>
+      <li><a href="admin.html">Admin</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <h1>Nuestra Colección</h1>
+    <p>Productos actualizados en tiempo real. Si alguien agrega o modifica un producto desde el panel admin, lo verás al instante.</p>
+    <div class="realtime-indicator">
+      <span class="realtime-dot" id="rt-dot"></span>
+      <span id="rt-label">Conectando...</span>
+    </div>
+  </section>
+
+  <div class="container">
+    <!-- FILTROS -->
+    <div class="filters">
+      <select id="filter-category" aria-label="Filtrar por categoría">
+        <option value="">Todas las categorías</option>
+        <option value="Women">Women</option>
+        <option value="Men">Men</option>
+        <option value="Accessories">Accessories</option>
+        <option value="General">General</option>
+      </select>
+      <input id="filter-search" type="search" placeholder="Buscar producto..." aria-label="Buscar" />
+      <span class="count" id="product-count">0 productos</span>
+    </div>
+
+    <!-- GRID -->
+    <div class="products-grid" id="products-grid">
+      <!-- skeleton -->
+      <div class="skeleton" style="aspect-ratio:3/4"></div>
+      <div class="skeleton" style="aspect-ratio:3/4"></div>
+      <div class="skeleton" style="aspect-ratio:3/4"></div>
+      <div class="skeleton" style="aspect-ratio:3/4"></div>
+    </div>
+  </div>
+
+  <script>
+    let supabase, allProducts = []
+
+    ;(async function boot() {
+      try {
+        supabase = await initSupabase()
+        await loadProducts()
+        subscribeRealtime()
+        setupFilters()
+      } catch (err) {
+        document.getElementById('products-grid').innerHTML =
+          '<p style="grid-column:1/-1;text-align:center;padding:48px;color:#999">Error al conectar: ' + err.message + '</p>'
+      }
+    })()
+
+    async function loadProducts() {
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      allProducts = data || []
+      renderProducts(allProducts)
+    }
+
+    function renderProducts(list) {
+      const grid = document.getElementById('products-grid')
+      const count = document.getElementById('product-count')
+
+      count.textContent = list.length + ' producto' + (list.length !== 1 ? 's' : '')
+
+      if (list.length === 0) {
+        grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;padding:48px;color:#999">No se encontraron productos.</p>'
+        return
+      }
+
+      grid.innerHTML = list.map(p => {
+        const tag = p.featured ? '<span class="product-tag">Destacado</span>' : ''
+        const img = p.image_url
+          ? '<img src="' + p.image_url + '" alt="' + esc(p.name) + '" loading="lazy" />'
+          : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:12px">Sin imagen</div>'
+        return '<article class="product-card">' +
+          '<div class="product-image">' + img + '</div>' +
+          '<div class="product-info">' +
+          tag +
+          '<div class="product-name">' + esc(p.name) + '</div>' +
+          '<div class="product-price">$' + Number(p.price).toFixed(2) + '</div>' +
+          '</div>' +
+          '</article>'
+      }).join('')
+    }
+
+    function esc(s) { if (!s) return ''; var d = document.createElement('div'); d.textContent = s; return d.innerHTML }
+
+    function setupFilters() {
+      const catEl = document.getElementById('filter-category')
+      const searchEl = document.getElementById('filter-search')
+
+      function filter() {
+        let list = allProducts
+        const cat = catEl.value
+        const q = searchEl.value.toLowerCase().trim()
+        if (cat) list = list.filter(p => p.category === cat)
+        if (q) list = list.filter(p => (p.name || '').toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q))
+        renderProducts(list)
+      }
+
+      catEl.addEventListener('change', filter)
+      searchEl.addEventListener('input', filter)
+    }
+
+    // --- REALTIME ---
+    function subscribeRealtime() {
+      const dot = document.getElementById('rt-dot')
+      const label = document.getElementById('rt-label')
+
+      supabase
+        .channel('shop-realtime')
+        .on('postgres_changes',
+          { event: '*', schema: 'public', table: 'products' },
+          function() {
+            loadProducts()
+          }
+        )
+        .subscribe(function(status) {
+          if (status === 'SUBSCRIBED') {
+            dot.style.background = '#22c55e'
+            label.textContent = 'Tiempo real activo'
+          } else {
+            dot.style.background = '#ef4444'
+            label.textContent = 'Desconectado'
+          }
+        })
+    }
+  </script>
+</body>
+</html>
