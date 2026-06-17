@@ -8,8 +8,8 @@
 // 4. NUNCA subas la service_role key al frontend
 // =====================================================
 
-const SUPABASE_URL = 'https://XXXXXXXXXXXX.supabase.co'
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh4eHh4eHh4eHh4eHh4eHh4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDEyMzQ1NjcsImV4cCI6MjA1NjgxMDU2N30.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+const SUPABASE_URL = 'https://qvowxclslpfrzofliesu.supabase.co'
+const SUPABASE_ANON_KEY = 'sb_publishable_EApzkXykCWhI5hhTwsEQMQ_Espb0hBp'
 
 // NO tocar desde aquí — carga dinámica del SDK
 async function initSupabase() {
